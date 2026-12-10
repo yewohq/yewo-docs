@@ -39,3 +39,19 @@ export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
 
   return { segments, url: getImageUrl(segments, page.locale) }
 }
+
+/**
+ * The same PostHog project the marketing site and the CLI report to, so one
+ * funnel spans all three. A `source` property on every event separates them.
+ */
+export const POSTHOG_PROJECT_TOKEN =
+  process.env.NEXT_PUBLIC_POSTHOG_KEY ?? 'phc_sptcbP2oNYREzDfprVTwxKcSbnECXmjRCScmVHJ6Uj6U'
+
+/**
+ * PostHog's managed reverse proxy, shared with tryyewo.dev, so blocker lists
+ * carrying PostHog's own ingestion hosts do not drop the events.
+ */
+export const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST ?? 'https://metrics.tryyewo.dev'
+
+/** Where the project lives, as opposed to where events go. */
+export const POSTHOG_UI_HOST = 'https://eu.posthog.com'

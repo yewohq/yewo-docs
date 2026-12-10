@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
+import { Analytics } from '@/components/analytics'
 import { Provider } from '@/components/provider'
 import { DOCS_URL } from '@/lib/shared'
 import './global.css'
@@ -76,7 +77,7 @@ export const metadata: Metadata = {
     default: 'Yewo docs',
     template: '%s — Yewo docs',
   },
-  description: 'Documentation for the Yewo testing agent and Yewo Cloud.',
+  description: 'Documentation for Yewo, the AI QA agent for Android and iOS app testing.',
   openGraph: { url: DOCS_URL, siteName: 'Yewo docs', type: 'website' },
 }
 
@@ -91,6 +92,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
           text/markdown request header. Every page is indexed at{' '}
           <a href="/llms.txt">{DOCS_URL}/llms.txt</a>.
         </p>
+        <Analytics />
         <Provider>{children}</Provider>
       </body>
     </html>
