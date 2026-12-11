@@ -79,6 +79,8 @@ export const metadata: Metadata = {
   },
   description: 'Documentation for Yewo, the AI QA agent for Android and iOS app testing.',
   openGraph: { url: DOCS_URL, siteName: 'Yewo docs', type: 'website' },
+  // Removing this unverifies the host in Bing, even after verification succeeds.
+  verification: { other: { 'msvalidate.01': '1C4297CDC0552E5A11D08FBA02FEA9BF' } },
 }
 
 export default function Layout({ children }: LayoutProps<'/'>) {
