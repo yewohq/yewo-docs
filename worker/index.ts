@@ -5,8 +5,16 @@
 // `run_worker_first` sends every request here, so anything that is not a
 // Markdown negotiation is handed straight back to the asset store.
 
+import { reportAgentRequest } from './agents'
+
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
+  LOCAL_DEV?: string
+}
+
+/** Hand-declared, like Env: the Cloudflare types are not a dependency here. */
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void
 }
 
 const MARKDOWN_TYPES = new Set(['text/markdown', 'text/x-markdown'])
@@ -73,8 +81,9 @@ async function negotiate(request: Request, env: Env): Promise<Response> {
 }
 
 const worker = {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const response = await negotiate(request, env)
+    reportAgentRequest(request, response, env, ctx)
     // Two representations per URL, so a hit for one is not a hit for the other.
     const headers = new Headers(response.headers)
     headers.append('Vary', 'Accept')

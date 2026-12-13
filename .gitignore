@@ -31,3 +31,6 @@ next-env.d.ts
 /public/index.md
 /public/llms.txt
 /public/llms-full.txt
+
+# Local-only Worker variables, read by `wrangler dev`.
+.dev.vars
