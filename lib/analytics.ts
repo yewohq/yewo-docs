@@ -47,9 +47,9 @@ function startAnalytics(): void {
     rageclick: false,
     capture_heatmaps: false,
     capture_dead_clicks: false,
-    // Web Vitals replace the page-timing metrics the Cloudflare beacon used to
-    // report. Network timing belongs to session replay, which is off.
-    capture_performance: { web_vitals: true, network_timing: false },
+    // No performance metrics. The slim bundle cannot run the Web Vitals
+    // extension, and the full bundle costs 231 kB to measure page speed.
+    capture_performance: false,
     disable_session_recording: true,
     disable_surveys: true,
     disable_web_experiments: true,
