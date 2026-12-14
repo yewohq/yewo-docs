@@ -75,5 +75,20 @@ detail, and sub-resources such as CSS, images and fonts.
 
 ## The contract is shared
 
-`worker/agents.ts` is copied in `yewo-site` and `yewo-blog`. Only `SOURCE`
-differs. Change the payload in all three, or the hosts stop being comparable.
+`worker/agents.ts` is copied in `yewo-blog`, and translated to JavaScript in
+`yewo-site/src/agents.js` because that Worker is JavaScript. `SOURCE` and the
+markdown surfaces differ per host: the product site serves no `.md` twins, so
+only `llms.txt` and `llms-full.txt` qualify there.
+
+Change the payload in all three, or the hosts stop being comparable.
+
+The product site's Worker reports two more server-side events, for the same
+reason: a browser cannot be trusted to report them.
+
+| Event                       | Why it is server-side                                                                                                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `campaign_redirected`       | Counts vanity-slug requests. Not human arrivals: preview bots follow them too. The arrival is the `$pageview` carrying the UTM parameters.                                                   |
+| `waitlist_signup_confirmed` | Raised only when Brevo accepts a contact that was not already on the list, which is what makes it idempotent. `website_waitlist_submitted` from the browser is an attempt, not a conversion. |
+
+Neither carries an email address. The signup event hashes it into the id so one
+person cannot be counted twice.

@@ -34,14 +34,30 @@ function wantsMarkdown(request: Request, pathname: string): boolean {
   return /text\/(x-)?markdown/i.test(request.headers.get('Accept') ?? '')
 }
 
+async function digestHex(parts: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts))
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 /** One stable id per client: a shared id counts every agent as one visitor. */
 async function distinctId(parts: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts))
-  const hex = [...new Uint8Array(digest)]
-    .slice(0, 12)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-  return `http_log_${hex}`
+  return `http_log_${(await digestHex(parts)).slice(0, 24)}`
+}
+
+/**
+ * A UUID derived from Cloudflare's per-request ray id, which PostHog needs in
+ * that shape. Same construction as yewo-site/scripts/cloudflare-analytics.mjs.
+ */
+async function eventUuid(ray: string): Promise<string> {
+  const hex = await digestHex(ray)
+  const variant = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16)
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `8${hex.slice(13, 16)}`,
+    `${variant}${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join('-')
 }
 
 export function reportAgentRequest(
@@ -50,10 +66,10 @@ export function reportAgentRequest(
   env: { LOCAL_DEV?: string },
   ctx: { waitUntil(promise: Promise<unknown>): void },
 ): void {
-  // Set in .dev.vars, which only `wrangler dev` reads. A host check cannot do
-  // this: wrangler resolves request.url against the configured route, so it
-  // reads as the production host locally.
-  if (env.LOCAL_DEV) return
+  // Disabled off the real edge by default, rather than by a file someone has
+  // to create: Cloudflare sets `CF-Ray` on every edge request, `wrangler dev`
+  // sets none, so a fresh checkout reports nothing with no local setup.
+  if (env.LOCAL_DEV || !request.headers.get('CF-Ray')) return
 
   const method = request.method.toUpperCase()
   if (method !== 'GET' && method !== 'HEAD') return
@@ -69,6 +85,7 @@ export function reportAgentRequest(
   if (!markdown && !agent) return
 
   const ip = request.headers.get('CF-Connecting-IP') ?? ''
+  const ray = request.headers.get('CF-Ray') ?? ''
 
   ctx.waitUntil(
     (async () => {
@@ -81,6 +98,9 @@ export function reportAgentRequest(
             event: '$http_log',
             distinct_id: await distinctId(`${ip}|${url.host}|${userAgent}`),
             timestamp: new Date().toISOString(),
+            // PostHog drops a repeat of a uuid it has seen, so a retry or a
+            // replayed request cannot count twice.
+            uuid: ray ? await eventUuid(ray) : undefined,
             properties: {
               source: SOURCE,
               representation: markdown ? 'markdown' : 'html',

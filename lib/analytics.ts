@@ -3,14 +3,24 @@ import posthog from 'posthog-js/dist/module.slim'
 
 import { POSTHOG_HOST, POSTHOG_PROJECT_TOKEN, POSTHOG_UI_HOST } from '@/lib/shared'
 
+/**
+ * The analytics opt-out, set on the product site's privacy page. A cookie on
+ * the parent domain, so one decision covers all three hosts.
+ */
+const OPT_OUT_COOKIE = 'yewo_analytics_opt_out'
+
+function hasOptedOut(): boolean {
+  if (typeof document === 'undefined') return false
+  return document.cookie.split('; ').some((entry) => entry === `${OPT_OUT_COOKIE}=1`)
+}
+
 function isReportable(): boolean {
   if (typeof window === 'undefined') return false
   if (!POSTHOG_PROJECT_TOKEN) return false
+  if (hasOptedOut()) return false
   // Development and `wrangler dev` must not write into the real project.
   const { hostname } = window.location
   if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return false
-  // Before `init`, so the signal costs no request and no stored state.
-  if ((navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl) return false
   return true
 }
 
@@ -37,13 +47,14 @@ function startAnalytics(): void {
     rageclick: false,
     capture_heatmaps: false,
     capture_dead_clicks: false,
-    capture_performance: false,
+    // Web Vitals replace the page-timing metrics the Cloudflare beacon used to
+    // report. Network timing belongs to session replay, which is off.
+    capture_performance: { web_vitals: true, network_timing: false },
     disable_session_recording: true,
     disable_surveys: true,
     disable_web_experiments: true,
     advanced_disable_flags: true,
     disable_external_dependency_loading: true,
-    respect_dnt: true,
   })
 }
 
